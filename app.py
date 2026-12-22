@@ -6656,100 +6656,100 @@ Lenguaje ejecutivo y directo."""
             df_proy = get_datos_tabla('proyeccion_financiera', empresa_id)
 
             if not df_cb.empty and not df_proy.empty:
-                    datos_cb = df_cb.iloc[0]
-                    
-                    st.divider()
-                    st.subheader("📊 Resultados del Análisis Costo-Beneficio")
-                    
-                    # Renombrar columnas para mostrar
-                    df_proy_display = df_proy.rename(columns={
-                        'anio': 'Año',
-                        'ingresos_proyectados': 'Ingresos Proyectados',
-                        'costos_proyectados': 'Costos Proyectados',
-                        'utilidad_neta_proyectada': 'Utilidad Neta Proyectada'
-                    })
-                    
-                    st.write("**Proyección Financiera:**")
-                    st.dataframe(df_proy_display, use_container_width=True, hide_index=True)
-                    
-                    fig = go.Figure()
-                    fig.add_trace(go.Scatter(x=df_proy['anio'], y=df_proy['ingresos_proyectados'], 
-                                           mode='lines+markers', name='Ingresos', line=dict(color='green')))
-                    fig.add_trace(go.Scatter(x=df_proy['anio'], y=df_proy['costos_proyectados'], 
-                                           mode='lines+markers', name='Costos', line=dict(color='red')))
-                    fig.add_trace(go.Scatter(x=df_proy['anio'], y=df_proy['utilidad_neta_proyectada'], 
-                                           mode='lines+markers', name='Utilidad Neta', line=dict(color='blue')))
-                    fig.update_layout(title="Proyección Financiera", xaxis_title="Año", yaxis_title="Monto ($)")
-                    st.plotly_chart(fig, use_container_width=True)
-                    
-                    st.write("**Indicadores Costo-Beneficio:**")
-                    
-                    col1, col2, col3 = st.columns(3)
-                    
-                    with col1:
-                        st.markdown("### 💵 En DÓLARES")
-                        st.metric("Relación C-B", f"{float(datos_cb['relacion_costo_beneficio_dolares']):.2f}")
-                        st.write(f"**Inversión:** ${float(datos_cb['inversion_total']):,.2f}")
-                        st.write(f"**VPN Total:** ${float(datos_cb['vpn_total']):,.2f}")
-                        if datos_cb['relacion_costo_beneficio_dolares'] >= 1:
-                            st.success(f"✅ Por cada $1 invertido, se recuperan ${float(datos_cb['relacion_costo_beneficio_dolares']):.2f}")
-                        else:
-                            st.error(f"❌ Por cada $1 invertido, solo se recuperan ${float(datos_cb['relacion_costo_beneficio_dolares']):.2f}")
-                    
-                    with col2:
-                        st.markdown("### ⏱️ En TIEMPO")
-                        if datos_cb['payback_periodo_anios']:
-                            st.metric("Periodo de Recuperación", f"{float(datos_cb['payback_periodo_anios']):.1f} años")
-                            if datos_cb['payback_periodo_anios'] <= 2:
-                                st.success("✅ Recuperación rápida")
-                            elif datos_cb['payback_periodo_anios'] <= 5:
-                                st.info("ℹ️ Recuperación moderada")
-                            else:
-                                st.warning("⚠️ Recuperación lenta")
-                        else:
-                            st.metric("Periodo de Recuperación", "No recuperable")
-                            st.error("❌ Inversión no recuperable")
-                    
-                    with col3:
-                        st.markdown("### 📦 En UNIDADES")
-                        st.metric("Beneficio/Unidad", f"${float(datos_cb['beneficio_por_unidad']):,.2f}")
-                        st.metric("Costo/Unidad", f"${float(datos_cb['costo_por_unidad']):,.2f}")
-                        st.metric("Relación C-B", f"{float(datos_cb['relacion_cb_unidades']):.2f}")
-                        if datos_cb['relacion_cb_unidades'] >= 1:
-                            st.success("✅ Rentable por unidad")
-                        else:
-                            st.error("❌ No rentable por unidad")
-                    
-                    st.divider()
-                    st.subheader("📝 Interpretación Ejecutiva")
-                    
-                    interpretaciones = []
-                    if datos_cb['relacion_costo_beneficio_dolares'] >= 1.5:
-                        interpretaciones.append("**Rentabilidad Excelente:** Retorno significativo de la inversión.")
-                    elif datos_cb['relacion_costo_beneficio_dolares'] >= 1:
-                        interpretaciones.append("**Rentabilidad Aceptable:** El proyecto es viable.")
+                datos_cb = df_cb.iloc[0]
+                
+                st.divider()
+                st.subheader("📊 Resultados del Análisis Costo-Beneficio")
+                
+                # Renombrar columnas para mostrar
+                df_proy_display = df_proy.rename(columns={
+                    'anio': 'Año',
+                    'ingresos_proyectados': 'Ingresos Proyectados',
+                    'costos_proyectados': 'Costos Proyectados',
+                    'utilidad_neta_proyectada': 'Utilidad Neta Proyectada'
+                })
+                
+                st.write("**Proyección Financiera:**")
+                st.dataframe(df_proy_display, use_container_width=True, hide_index=True)
+                
+                fig = go.Figure()
+                fig.add_trace(go.Scatter(x=df_proy['anio'], y=df_proy['ingresos_proyectados'], 
+                                       mode='lines+markers', name='Ingresos', line=dict(color='green')))
+                fig.add_trace(go.Scatter(x=df_proy['anio'], y=df_proy['costos_proyectados'], 
+                                       mode='lines+markers', name='Costos', line=dict(color='red')))
+                fig.add_trace(go.Scatter(x=df_proy['anio'], y=df_proy['utilidad_neta_proyectada'], 
+                                       mode='lines+markers', name='Utilidad Neta', line=dict(color='blue')))
+                fig.update_layout(title="Proyección Financiera", xaxis_title="Año", yaxis_title="Monto ($)")
+                st.plotly_chart(fig, use_container_width=True)
+                
+                st.write("**Indicadores Costo-Beneficio:**")
+                
+                col1, col2, col3 = st.columns(3)
+                
+                with col1:
+                    st.markdown("### 💵 En DÓLARES")
+                    st.metric("Relación C-B", f"{float(datos_cb['relacion_costo_beneficio_dolares']):.2f}")
+                    st.write(f"**Inversión:** ${float(datos_cb['inversion_total']):,.2f}")
+                    st.write(f"**VPN Total:** ${float(datos_cb['vpn_total']):,.2f}")
+                    if datos_cb['relacion_costo_beneficio_dolares'] >= 1:
+                        st.success(f"✅ Por cada $1 invertido, se recuperan ${float(datos_cb['relacion_costo_beneficio_dolares']):.2f}")
                     else:
-                        interpretaciones.append("**Alerta:** El proyecto no es viable financieramente.")
-                    
-                    if datos_cb['payback_periodo_anios'] and datos_cb['payback_periodo_anios'] <= 3:
-                        interpretaciones.append("**Liquidez:** Recuperación rápida del capital.")
-                    
-                    for interp in interpretaciones:
-                        st.write(f"• {interp}")
-                    
-                    puntos_positivos = sum([
-                        datos_cb['relacion_costo_beneficio_dolares'] >= 1,
-                        datos_cb['payback_periodo_anios'] is not None and datos_cb['payback_periodo_anios'] <= 5,
-                        datos_cb['relacion_cb_unidades'] >= 1
-                    ])
-                    
-                    if puntos_positivos >= 2:
-                        st.success("### ✅ RECOMENDACIÓN: APROBAR PROYECTO")
-                    elif puntos_positivos == 1:
-                        st.warning("### ⚠️ RECOMENDACIÓN: EVALUAR CON PRECAUCIÓN")
+                        st.error(f"❌ Por cada $1 invertido, solo se recuperan ${float(datos_cb['relacion_costo_beneficio_dolares']):.2f}")
+                
+                with col2:
+                    st.markdown("### ⏱️ En TIEMPO")
+                    if datos_cb['payback_periodo_anios']:
+                        st.metric("Periodo de Recuperación", f"{float(datos_cb['payback_periodo_anios']):.1f} años")
+                        if datos_cb['payback_periodo_anios'] <= 2:
+                            st.success("✅ Recuperación rápida")
+                        elif datos_cb['payback_periodo_anios'] <= 5:
+                            st.info("ℹ️ Recuperación moderada")
+                        else:
+                            st.warning("⚠️ Recuperación lenta")
                     else:
-                        st.error("### ❌ RECOMENDACIÓN: RECHAZAR PROYECTO")
-        
+                        st.metric("Periodo de Recuperación", "No recuperable")
+                        st.error("❌ Inversión no recuperable")
+                
+                with col3:
+                    st.markdown("### 📦 En UNIDADES")
+                    st.metric("Beneficio/Unidad", f"${float(datos_cb['beneficio_por_unidad']):,.2f}")
+                    st.metric("Costo/Unidad", f"${float(datos_cb['costo_por_unidad']):,.2f}")
+                    st.metric("Relación C-B", f"{float(datos_cb['relacion_cb_unidades']):.2f}")
+                    if datos_cb['relacion_cb_unidades'] >= 1:
+                        st.success("✅ Rentable por unidad")
+                    else:
+                        st.error("❌ No rentable por unidad")
+                
+                st.divider()
+                st.subheader("📝 Interpretación Ejecutiva")
+                
+                interpretaciones = []
+                if datos_cb['relacion_costo_beneficio_dolares'] >= 1.5:
+                    interpretaciones.append("**Rentabilidad Excelente:** Retorno significativo de la inversión.")
+                elif datos_cb['relacion_costo_beneficio_dolares'] >= 1:
+                    interpretaciones.append("**Rentabilidad Aceptable:** El proyecto es viable.")
+                else:
+                    interpretaciones.append("**Alerta:** El proyecto no es viable financieramente.")
+                
+                if datos_cb['payback_periodo_anios'] and datos_cb['payback_periodo_anios'] <= 3:
+                    interpretaciones.append("**Liquidez:** Recuperación rápida del capital.")
+                
+                for interp in interpretaciones:
+                    st.write(f"• {interp}")
+                
+                puntos_positivos = sum([
+                    datos_cb['relacion_costo_beneficio_dolares'] >= 1,
+                    datos_cb['payback_periodo_anios'] is not None and datos_cb['payback_periodo_anios'] <= 5,
+                    datos_cb['relacion_cb_unidades'] >= 1
+                ])
+                
+                if puntos_positivos >= 2:
+                    st.success("### ✅ RECOMENDACIÓN: APROBAR PROYECTO")
+                elif puntos_positivos == 1:
+                    st.warning("### ⚠️ RECOMENDACIÓN: EVALUAR CON PRECAUCIÓN")
+                else:
+                    st.error("### ❌ RECOMENDACIÓN: RECHAZAR PROYECTO")
+    
         else:
             st.warning("Completa el Estado de Pérdidas y Ganancias y genera el Cuadro de Operativización para realizar la proyección.")
 
