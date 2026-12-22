@@ -43,6 +43,14 @@ No se crearon tablas duplicadas para estos módulos: el código actual utiliza `
 
 La clave `service_role` o una clave `sb_secret_...` nunca debe ponerse en Streamlit ni en el repositorio.
 
+## Cambios realizados en el repositorio
+
+- Se añadió un proxy de cliente Supabase por sesión de Streamlit en `app.py`. El cliente autenticado queda guardado en el `session_state` de cada usuario, en lugar de compartir una única sesión de autenticación global entre usuarios.
+- El cierre de sesión intenta cerrar el token de Supabase y elimina el cliente de esa sesión.
+- Se añadió `.gitignore` para excluir secretos y archivos locales.
+- Se añadió `.streamlit/secrets.toml.example` como plantilla sin credenciales reales.
+- Se añadió este mapa de tablas y campos.
+
 ## Pendientes importantes antes de producción
 
 1. **Seguridad RLS:** el inventario detectó RLS desactivado en diez tablas usadas por la aplicación: `empresas`, `empresas_compartidas`, `matrices`, `foda_cruzado`, `matriz_marketing`, `estrategias_generadas`, `operativizacion`, `perdida_ganancia`, `proyeccion_financiera` y `analisis_costo_beneficio`. Esto permite exposición de filas mediante la Data API. No se activó RLS automáticamente porque hacerlo sin políticas adecuadas puede bloquear el acceso legítimo; se deben diseñar políticas por propietario y por empresa compartida (lector/editor) antes de habilitarlo.
