@@ -470,16 +470,48 @@ st.markdown("""
     </style>
     """, unsafe_allow_html=True)
 
-def init_supabase():
-    try:
-        if "supabase_url" in st.secrets and "supabase_key" in st.secrets:
-            url = st.secrets["supabase_url"]
-            key = st.secrets["supabase_key"]
-            return create_client(url, key)
-        return None
-    except Exception:
-        return None
+class SessionSupabaseProxy:
+    """
+    Proxy global sin estado de autenticación compartido.
+    Cada sesión de Streamlit conserva su propio cliente Supabase en session_state.
+    """
+    SESSION_KEY = "_supabase_client"
 
+    def _get_client(self):
+        client = st.session_state.get(self.SESSION_KEY)
+        if client is None:
+            url = st.secrets.get("supabase_url")
+            key = st.secrets.get("supabase_key")
+            if not url or not key:
+                return None
+            client = create_client(url, key)
+            st.session_state[self.SESSION_KEY] = client
+        return client
+
+    def __getattr__(self, name):
+        client = self._get_client()
+        if client is None:
+            raise RuntimeError(
+                "Supabase no está configurado. Revisa supabase_url y supabase_key en st.secrets."
+            )
+        return getattr(client, name)
+
+    def __bool__(self):
+        return bool(st.secrets.get("supabase_url") and st.secrets.get("supabase_key"))
+
+    def clear_session(self):
+        client = st.session_state.get(self.SESSION_KEY)
+        if client is not None:
+            try:
+                client.auth.sign_out()
+            except Exception:
+                pass
+            st.session_state.pop(self.SESSION_KEY, None)
+
+
+def init_supabase():
+    # Un cliente independiente por sesión de Streamlit.
+    return SessionSupabaseProxy()
 def get_datos_empresa(empresa_id):
     if supabase and empresa_id:
         try:
@@ -4347,7 +4379,11 @@ def aplicacion_principal():
             st.caption(f"👤 {st.session_state.user.email}")
         
         if st.button("🚪 Cerrar Sesión", type="secondary", use_container_width=True):
-            # Limpiar toda la sesión
+            # Cerrar el token de Supabase de esta sesión y limpiar su estado local.
+            try:
+                supabase.clear_session()
+            except Exception:
+                pass
             keys_to_delete = [k for k in st.session_state.keys()]
             for key in keys_to_delete:
                 del st.session_state[key]
