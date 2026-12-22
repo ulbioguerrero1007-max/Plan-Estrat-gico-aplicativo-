@@ -1,0 +1,17 @@
+# Supabase / Streamlit secrets
+.streamlit/secrets.toml
+.streamlit/credentials.toml
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+
+# Local data and generated outputs
+*.db
+*.sqlite
+*.sqlite3
+.DS_Store
