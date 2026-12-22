@@ -6456,23 +6456,26 @@ Lenguaje ejecutivo y directo."""
         
         # Estado de Pérdidas y Ganancias del ÚLTIMO AÑO
         st.subheader("💰 Estado de Pérdidas y Ganancias (Último Año Real)")
-        
+        df_pg = get_datos_tabla('perdida_ganancia', empresa_id)
+        pg_guardado = df_pg.iloc[0].to_dict() if not df_pg.empty else {}
+        sufijo_pg = str(empresa_id)
+
         with st.expander("📊 Ingresar Datos del Último Año"):
             with st.form("form_pygn"):
                 st.write("**Ingresa los datos reales del último año fiscal:**")
                 
                 col1, col2 = st.columns(2)
                 with col1:
-                    ingresos_ventas = st.number_input("Ingresos por Ventas", min_value=0.0, step=1000.0, key="pg_ingresos")
-                    costos_ventas = st.number_input("Costos de Ventas (COGS)", min_value=0.0, step=1000.0, key="pg_costos")
-                    gastos_operativos = st.number_input("Gastos Operativos", min_value=0.0, step=1000.0, key="pg_gop")
+                    ingresos_ventas = st.number_input("Ingresos por Ventas", min_value=0.0, value=float(pg_guardado.get('ingresos_ventas') or 0), step=1000.0, key=f"pg_ingresos_{sufijo_pg}")
+                    costos_ventas = st.number_input("Costos de Ventas (COGS)", min_value=0.0, value=float(pg_guardado.get('costos_ventas') or 0), step=1000.0, key=f"pg_costos_{sufijo_pg}")
+                    gastos_operativos = st.number_input("Gastos Operativos", min_value=0.0, value=float(pg_guardado.get('gastos_operativos') or 0), step=1000.0, key=f"pg_gop_{sufijo_pg}")
                 with col2:
-                    gastos_admin = st.number_input("Gastos Administrativos", min_value=0.0, step=1000.0, key="pg_gadm")
-                    gastos_ventas_marketing = st.number_input("Gastos de Ventas y Marketing", min_value=0.0, step=1000.0, key="pg_gvta")
-                    otros_ingresos = st.number_input("Otros Ingresos", min_value=0.0, step=1000.0, key="pg_oting")
+                    gastos_admin = st.number_input("Gastos Administrativos", min_value=0.0, value=float(pg_guardado.get('gastos_administrativos') or 0), step=1000.0, key=f"pg_gadm_{sufijo_pg}")
+                    gastos_ventas_marketing = st.number_input("Gastos de Ventas y Marketing", min_value=0.0, value=float(pg_guardado.get('gastos_ventas') or 0), step=1000.0, key=f"pg_gvta_{sufijo_pg}")
+                    otros_ingresos = st.number_input("Otros Ingresos", min_value=0.0, value=float(pg_guardado.get('otros_ingresos') or 0), step=1000.0, key=f"pg_oting_{sufijo_pg}")
                 
-                impuestos = st.number_input("Impuestos sobre la Renta", min_value=0.0, step=1000.0, key="pg_imp")
-                utilidad_retenida = st.number_input("Utilidad Retenida del Año Anterior", min_value=0.0, step=1000.0, key="pg_uti_ret")
+                impuestos = st.number_input("Impuestos sobre la Renta", min_value=0.0, value=float(pg_guardado.get('impuestos') or 0), step=1000.0, key=f"pg_imp_{sufijo_pg}")
+                utilidad_retenida = st.number_input("Utilidad Retenida del Año Anterior", min_value=0.0, value=float(pg_guardado.get('utilidad_retenida_anterior') or 0), step=1000.0, key=f"pg_uti_ret_{sufijo_pg}")
                 
                 submitted_pg = st.form_submit_button("💾 Guardar Estado P&G", disabled=not puede_editar)
             
@@ -6499,14 +6502,18 @@ Lenguaje ejecutivo y directo."""
                         'utilidad_neta': utilidad_neta
                     }
                     
-                    supabase.table('perdida_ganancia').delete().eq('empresa_id', empresa_id).execute()
-                    supabase.table('perdida_ganancia').insert(datos_pg).execute()
-                    st.success("✅ Estado de Pérdidas y Ganancias guardado.")
+                    existente_pg = supabase.table('perdida_ganancia').select('id').eq('empresa_id', empresa_id).limit(1).execute()
+                    if existente_pg.data:
+                        supabase.table('perdida_ganancia').update(datos_pg).eq('id', existente_pg.data[0]['id']).execute()
+                    else:
+                        supabase.table('perdida_ganancia').insert(datos_pg).execute()
+                    if get_datos_tabla('perdida_ganancia', empresa_id).empty:
+                        raise RuntimeError("Supabase no devolvió el registro después de guardarlo.")
+                    st.success("✅ Estado de Pérdidas y Ganancias guardado y verificado en la nube.")
                     st.rerun()
                 except Exception as e:
                     st.error(f"Error al guardar P&G: {e}")
         
-        df_pg = get_datos_tabla('perdida_ganancia', empresa_id)
         if not df_pg.empty:
             st.write("**Resumen del Último Año:**")
             datos_pg = df_pg.iloc[0]
@@ -6574,8 +6581,7 @@ Lenguaje ejecutivo y directo."""
                     
                     df_proyeccion = pd.DataFrame(proyecciones)
                     
-                    # Guardar proyección
-                    supabase.table('proyeccion_financiera').delete().eq('empresa_id', empresa_id).execute()
+                    # Actualizar o insertar cada año sin borrar primero los datos guardados.
                     for _, row in df_proyeccion.iterrows():
                         row_dict = {
                             'empresa_id': empresa_id,
@@ -6584,7 +6590,11 @@ Lenguaje ejecutivo y directo."""
                             'costos_proyectados': float(row['costos_proyectados']),
                             'utilidad_neta_proyectada': float(row['utilidad_neta_proyectada'])
                         }
-                        supabase.table('proyeccion_financiera').insert(row_dict).execute()
+                        existente_anio = supabase.table('proyeccion_financiera').select('id').eq('empresa_id', empresa_id).eq('anio', int(row['anio'])).limit(1).execute()
+                        if existente_anio.data:
+                            supabase.table('proyeccion_financiera').update(row_dict).eq('id', existente_anio.data[0]['id']).execute()
+                        else:
+                            supabase.table('proyeccion_financiera').insert(row_dict).execute()
                     
                     # Calcular Costo-Beneficio
                     vpn = sum([f / ((1 + tasa_descuento) ** (i+1)) for i, f in enumerate(flujos_futuros)])
@@ -6627,22 +6637,25 @@ Lenguaje ejecutivo y directo."""
                         'tasa_descuento': float(tasa_descuento)
                     }
                     
-                    supabase.table('analisis_costo_beneficio').delete().eq('empresa_id', empresa_id).execute()
-                    supabase.table('analisis_costo_beneficio').insert(analisis_cb).execute()
-                    
-                    st.success("✅ Proyección y análisis Costo-Beneficio calculados y guardados.")
+                    existente_cb = supabase.table('analisis_costo_beneficio').select('id').eq('empresa_id', empresa_id).limit(1).execute()
+                    if existente_cb.data:
+                        supabase.table('analisis_costo_beneficio').update(analisis_cb).eq('id', existente_cb.data[0]['id']).execute()
+                    else:
+                        supabase.table('analisis_costo_beneficio').insert(analisis_cb).execute()
+                    if get_datos_tabla('proyeccion_financiera', empresa_id).empty or get_datos_tabla('analisis_costo_beneficio', empresa_id).empty:
+                        raise RuntimeError("No se pudieron verificar los resultados financieros en Supabase.")
+                    st.success("✅ Proyección y análisis Costo-Beneficio guardados y verificados.")
                     st.session_state['mostrar_resultados_cb'] = True
                     st.rerun()
                     
                 except Exception as e:
                     st.error(f"Error en el cálculo: {e}")
             
-            # Mostrar resultados si existen
-            if st.session_state.get('mostrar_resultados_cb', False):
-                df_cb = get_datos_tabla('analisis_costo_beneficio', empresa_id)
-                df_proy = get_datos_tabla('proyeccion_financiera', empresa_id)
-                
-                if not df_cb.empty and not df_proy.empty:
+            # Recuperar y mostrar resultados persistidos en cada entrada a la aplicación.
+            df_cb = get_datos_tabla('analisis_costo_beneficio', empresa_id)
+            df_proy = get_datos_tabla('proyeccion_financiera', empresa_id)
+
+            if not df_cb.empty and not df_proy.empty:
                     datos_cb = df_cb.iloc[0]
                     
                     st.divider()
